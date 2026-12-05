@@ -727,7 +727,7 @@
       if (!bundle_ || Date.now() - bundleAt_ > 20000) {
         bundleAt_ = Date.now();
         bundle_ = rpc_('get_lotto_data', { days: 10 }).then(j => {
-          const lots = j.lotteries.map(([id, category, name]) => ({ id, category, name }));
+          const lots = applyMenuOrder_(j.lotteries.map(([id, category, name]) => ({ id, category, name })));
           const map = {};
           j.results.forEach(([d, id, r]) => { map[d + '|' + id] = r; });
           return { lots, dates: j.dates, map };
@@ -738,6 +738,27 @@
 
     // หวยที่ตารางรายตัวแสดงเฉพาะวันที่มีผล (20 งวดล่าสุด) แทนการแสดง 20 วันติดกัน
     const DRAW_ONLY_LOTTERIES = ['หวยรัฐบาล', 'ธ.ก.ส.'];
+
+    // ===== ลำดับการแสดงในแต่ละหมวด (แก้ตรงนี้ได้เลย) =====
+    // ชื่อที่ใส่ไว้จะเรียงตามลำดับในรายการนี้ ชื่อที่ไม่ได้ใส่จะเรียงตามฐานข้อมูลต่อท้าย
+    const MENU_ORDER = {
+      'หวยฮานอย': ['ฮานอย HD', 'ฮานอย Star', 'ฮานอย TV', 'ฮานอยกาชาด', 'ฮานอยเฉพาะกิจ', 'ฮานอยพิเศษ'],
+      'หวยพิเศษ': ['เวียดนาม VIP เช้า', 'เวียดนาม VIP บ่าย', 'เวียดนาม VIP เย็น',
+                   'ดาวน์โจนส์ MIDNIGHT', 'ดาวน์โจนส์ EXTRA', 'ดาวน์โจนส์ TV',
+                   'มาเลย์', 'ธ.ก.ส.', 'หวยรัฐบาล'],
+    };
+    function applyMenuOrder_(lots) {
+      const catOrder = [...new Set(lots.map(l => l.category))];   // ลำดับหมวดตามฐานข้อมูล
+      const rank = l => {
+        const list = MENU_ORDER[l.category] || [];
+        const i = list.indexOf(l.name);
+        return i < 0 ? list.length : i;
+      };
+      return lots.map((l, i) => ({ l, i }))
+        .sort((a, b) => (catOrder.indexOf(a.l.category) - catOrder.indexOf(b.l.category))
+                     || (rank(a.l) - rank(b.l)) || (a.i - b.i))
+        .map(x => x.l);
+    }
 
     // ---- ฟังก์ชันชื่อเดิมทั้งหมด คืนค่ารูปแบบเดียวกับ Code.gs ----
     const API = {
@@ -830,7 +851,7 @@
         return (...args) => {
           if (!API[name]) return fail(new Error('unknown function: ' + name));
           const mode = CACHE_MODE_[name];
-          const key = 'lt921:' + name + ':' + JSON.stringify(args);
+          const key = 'lt921v2:' + name + ':' + JSON.stringify(args);   // v2: ล้างเมนูเก่าที่จำไว้ในเครื่อง
           const cached = mode ? cacheGet_(key) : null;
           if (cached) ok(cached);                     // แสดงข้อมูลจากครั้งก่อนทันที
           API[name](...args).then(fresh => {
@@ -1625,17 +1646,7 @@
     }
 
     function buildMenu(menuData) {
-      // ย้ายเมนู "มาเลย์" ไปอยู่ก่อน "หวยรัฐบาล" (ถ้ามีทั้งคู่ในหมวดเดียวกัน)
-      Object.keys(menuData).forEach(cat => {
-        const arr = menuData[cat];
-        if (!Array.isArray(arr)) return;
-        const mi = arr.findIndex(x => normName(x.name).startsWith('มาเล'));
-        const gi = arr.findIndex(x => normName(x.name) === 'รัฐบาล');
-        if (mi < 0 || gi < 0) return;
-        const [item] = arr.splice(mi, 1);
-        const gi2 = arr.findIndex(x => normName(x.name) === 'รัฐบาล');
-        arr.splice(gi2, 0, item);
-      });
+      // ลำดับรายการในแต่ละหมวดกำหนดที่ MENU_ORDER (ด้านบนของไฟล์)
       menuTotalCount = Object.values(menuData).reduce((n, arr) => n + (arr ? arr.length : 0), 0);
       refreshResultCount();
       document.getElementById('menu-loading').style.display = 'none';
