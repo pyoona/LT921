@@ -699,9 +699,12 @@
     // เรียกฟังก์ชันในฐานข้อมูลด้วย fetch ตรงๆ (ไม่ต้องโหลดไลบรารี supabase-js)
     // แบบแรก: ส่ง key ใน URL = คำขอแบบง่าย เบราว์เซอร์ไม่ต้องถามสิทธิ์ล่วงหน้า (เร็วกว่า 1 รอบ)
     // ถ้าใช้ไม่ได้ จะสลับไปส่ง key ใน header แทน และจำไว้ใช้ครั้งต่อไป
-    async function rpc_(fn, params) {
+    async function rpc_(fn, params) { return apiGet_('rpc/' + fn, params); }
+
+    // อ่านข้อมูลจาก Supabase แบบ GET (ใช้ทั้งฟังก์ชัน rpc/... และอ่านตารางตรงๆ)
+    async function apiGet_(path, params) {
       const qs = new URLSearchParams(params || {});
-      const base = SUPABASE_URL + '/rest/v1/rpc/' + fn;
+      const base = SUPABASE_URL + '/rest/v1/' + path;
       let viaHeader = false;
       try { viaHeader = localStorage.getItem('lt921:auth') === 'header'; } catch (e) { /* ไม่เป็นไร */ }
       if (!viaHeader) {
@@ -733,6 +736,9 @@
       return bundle_;
     }
 
+    // หวยที่ตารางรายตัวแสดงเฉพาะวันที่มีผล (20 งวดล่าสุด) แทนการแสดง 20 วันติดกัน
+    const DRAW_ONLY_LOTTERIES = ['หวยรัฐบาล'];
+
     // ---- ฟังก์ชันชื่อเดิมทั้งหมด คืนค่ารูปแบบเดียวกับ Code.gs ----
     const API = {
       async getMenuData() {
@@ -744,6 +750,17 @@
 
       // colIndex = lotteries.id
       async getTableData(colIndex) {
+        // หวยที่ไม่ได้ออกทุกวัน (เช่น หวยรัฐบาล): แสดงเฉพาะวันที่มีผล 20 งวดล่าสุด
+        const { lots } = await getBundle_();
+        const lot = lots.find(l => l.id === Number(colIndex));
+        if (lot && DRAW_ONLY_LOTTERIES.includes(lot.name)) {
+          const rows = await apiGet_('results', {
+            select: 'draw_date,result', lottery_id: 'eq.' + Number(colIndex),
+            order: 'draw_date.desc', limit: '20',
+          });
+          return rows.reverse()                                        // เก่าสุดขึ้นก่อน
+            .map(r => ({ dateVal: new Date(r.draw_date).getTime(), date: fmtDate(r.draw_date), value: r.result }));
+        }
         const j = await rpc_('get_lotto_table', { lid: colIndex, days: 20 });
         const map = Object.fromEntries(j.results.map(([d, r]) => [d, r]));
         return j.dates.slice().reverse()                               // เก่าสุดขึ้นก่อน
