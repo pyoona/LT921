@@ -340,14 +340,18 @@
     @media (max-width: 599px) {
       #result-count .sum-today-btn { display: none; }   /* มือถือใช้ปุ่ม ▶ กลับวันนี้แทน */
       #content-title .title-date { display: none; }      /* มือถือไม่แสดงวันที่ข้างหัวข้อ (ดูจากปุ่มศรแทน) */
-      /* ล็อกแถบเลือกวันที่ให้อยู่ใต้แถบด้านบนตอนเลื่อนจอ */
-      .view-summary .content-header-container,
-      .date-tabs {
+      /* ล็อกหัวข้อ (ล่าสุด / ออกผลแล้ว / เบิ้ล-ตอง) ไว้ใต้แถบด้านบนทุกหน้า ตอนเลื่อนจอ */
+      .content-header-container {
         position: sticky; top: 50px; z-index: 800;   /* ต่ำกว่าเมนู ☰ และแผ่นหรี่จอ (850) */
         background-color: var(--bg-color);
+        padding: 6px 0; margin-bottom: 0;
       }
-      .view-summary .content-header-container { padding: 6px 0; margin-bottom: 0; }
-      .date-tabs { padding: 8px 0; margin-top: 6px; margin-bottom: 0; }
+      /* แถบเลือกวันที่ (หน้า 7 วัน) ล็อกต่อใต้หัวข้อ */
+      .date-tabs {
+        position: sticky; top: calc(50px + var(--hdr-h, 44px)); z-index: 790;
+        background-color: var(--bg-color);
+        padding: 8px 0; margin-top: 6px; margin-bottom: 0;
+      }
     }
     .sum-date-pager .pg-arrow {
       width: 36px; height: 32px; border-radius: 16px; border: 1.5px solid var(--primary-color); padding: 0;
@@ -901,6 +905,15 @@
     }
     try { TOPBAR_MQ.addEventListener('change', placeHeader_); } catch (e) { TOPBAR_MQ.addListener(placeHeader_); }
 
+    // มือถือ: วัดความสูงหัวข้อที่ล็อกไว้ ให้แถบวันที่ล็อกต่อด้านล่างพอดี
+    function trackHeaderHeight_() {
+      const hc = document.querySelector('.content-header-container');
+      if (!hc || !window.ResizeObserver) return;
+      new ResizeObserver(() => {
+        document.documentElement.style.setProperty('--hdr-h', hc.offsetHeight + 'px');
+      }).observe(hc);
+    }
+
     // ===== จำหน้าที่เปิดอยู่: รีเฟรชแล้วกลับมาหน้าเดิม (จำในแท็บนี้เท่านั้น) =====
     const VIEW_KEY = 'lt921:view';
     function saveView_(v) { try { sessionStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch (e) { /* โหมดส่วนตัว ฯลฯ */ } }
@@ -909,6 +922,7 @@
 
     document.addEventListener("DOMContentLoaded", function() {
       placeHeader_();
+      trackHeaderHeight_();
       const v = loadView_();
       if (v && v.view === 'detail' && v.id != null) pendingDetailId_ = v.id;   // ต้องรู้ก่อนสร้างเมนู
       google.script.run.withSuccessHandler(buildMenu).getMenuData();
