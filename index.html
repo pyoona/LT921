@@ -497,6 +497,18 @@
     .arrow-m { display: none; }
     .menu-item.active-cat { background-color: var(--secondary-color); }
 
+    /* จอคอม (1200px ขึ้นไป): หัวข้อ + จำนวนผล ย้ายขึ้นไปอยู่บนแถบด้านบน ต่อจากปุ่มสรุป */
+    @media (min-width: 1200px) {
+      .mobile-header .content-header-container.in-topbar {
+        margin: 0 0 0 28px; max-width: none; width: auto; flex: 1 1 auto; min-width: 0;
+        flex-wrap: nowrap; justify-content: flex-start; gap: 16px; white-space: nowrap;
+      }
+      .content-header-container.in-topbar h2 { font-size: 1.15em; border-bottom: none; padding-bottom: 0; }
+      .content-header-container.in-topbar .result-count,
+      .content-header-container.in-topbar .dup-count { font-size: 0.9em; }
+      .content-header-container.in-topbar .desktop-action-buttons { display: none !important; }
+    }
+
     /* แท็บเล็ตจอแคบ (600–900px): ใช้หน้าตาแบบจอคอม แต่ย่อเมนูซ้าย/ปุ่มด้านบนให้พอดีจอ */
     @media (min-width: 600px) and (max-width: 900px) {
       .sidebar { width: 170px; }
@@ -872,9 +884,40 @@
     let summaryDate = null;        // null = วันนี้, ไม่งั้นเป็น 'dd/mm/yyyy'
     let historyPreloading = false;
 
+    // ===== จอคอม: ย้ายหัวข้อ (ล่าสุด / ออกผลแล้ว / เบิ้ล-ตอง) ขึ้นไปบนแถบด้านบน =====
+    const TOPBAR_MQ = window.matchMedia('(min-width: 1200px)');
+    function placeHeader_() {
+      const hc = document.querySelector('.content-header-container');
+      const bar = document.querySelector('.mobile-header');
+      const content = document.querySelector('.content');
+      if (!hc || !bar || !content) return;
+      if (TOPBAR_MQ.matches) {
+        if (hc.parentElement !== bar) bar.appendChild(hc);
+        hc.classList.add('in-topbar');
+      } else {
+        if (hc.parentElement !== content) content.insertBefore(hc, content.firstChild);
+        hc.classList.remove('in-topbar');
+      }
+    }
+    try { TOPBAR_MQ.addEventListener('change', placeHeader_); } catch (e) { TOPBAR_MQ.addListener(placeHeader_); }
+
+    // ===== จำหน้าที่เปิดอยู่: รีเฟรชแล้วกลับมาหน้าเดิม (จำในแท็บนี้เท่านั้น) =====
+    const VIEW_KEY = 'lt921:view';
+    function saveView_(v) { try { sessionStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch (e) { /* โหมดส่วนตัว ฯลฯ */ } }
+    function loadView_() { try { return JSON.parse(sessionStorage.getItem(VIEW_KEY)) || null; } catch (e) { return null; } }
+    let pendingDetailId_ = null;   // หน้าหวยรายตัวที่ต้องเปิดคืน หลังเมนูโหลดเสร็จ
+
     document.addEventListener("DOMContentLoaded", function() {
+      placeHeader_();
+      const v = loadView_();
+      if (v && v.view === 'detail' && v.id != null) pendingDetailId_ = v.id;   // ต้องรู้ก่อนสร้างเมนู
       google.script.run.withSuccessHandler(buildMenu).getMenuData();
-      showLatestResults();
+      if (v && v.view === 'summary') { summaryDate = null; showSummary(); }
+      else if (v && v.view === 'history') showHistoryResults();
+      else if (v && v.view === 'detail' && v.id != null) {
+        loadTableData(v.id);                       // โหลดตารางเลย ชื่อหัวข้อจะเติมตอนเมนูพร้อม
+      }
+      else showLatestResults();
     });
 
     function toggleSidebar() {
@@ -1066,6 +1109,7 @@
 
     function showLatestResults() {
       currentView = 'latest';
+      saveView_({ view: 'latest' });
       updateButtonVisibility();
       document.querySelectorAll('.sub-menu-item').forEach(el => el.classList.remove('active'));
       document.getElementById('content-title').textContent = "⭐ ล่าสุด";
@@ -1269,6 +1313,7 @@
 
     function showSummary() {
       currentView = 'summary';
+      saveView_({ view: 'summary' });
       updateButtonVisibility();
       document.querySelectorAll('.sub-menu-item').forEach(el => el.classList.remove('active'));
       document.getElementById('content-title').innerHTML = "🧮 สรุป" + (summaryDate ? `<span class="title-date"> ${summaryDate}</span>` : '');
@@ -1523,6 +1568,7 @@
 
     function showHistoryResults() {
       currentView = 'history';
+      saveView_({ view: 'history' });
       updateButtonVisibility();
       document.querySelectorAll('.sub-menu-item').forEach(el => el.classList.remove('active'));
       document.getElementById('content-title').textContent = "📊 สถิติ 7 วัน";
@@ -1687,6 +1733,14 @@
           let subDiv = document.createElement('div');
           subDiv.className = 'sub-menu-item';
           subDiv.textContent = subCat.name; markRed(subDiv, subCat.name);
+          subDiv.dataset.col = subCat.colIndex;
+          if (pendingDetailId_ != null && Number(pendingDetailId_) === Number(subCat.colIndex)) {
+            // รีเฟรชหน้าหวยรายตัว: ใส่ชื่อหัวข้อและไฮไลต์เมนูคืน (ตารางโหลดไปแล้ว)
+            subDiv.classList.add('active');
+            document.getElementById('content-title').textContent = `${mainCat} - ${subCat.name}`;
+            activeColIndex = subCat.colIndex;
+            pendingDetailId_ = null;
+          }
           subDiv.onclick = function() {
             document.querySelectorAll('.sub-menu-item').forEach(el => el.classList.remove('active'));
             subDiv.classList.add('active');
@@ -1724,6 +1778,7 @@
 
     function loadTableData(colIndex) {
       currentView = 'detail';
+      saveView_({ view: 'detail', id: colIndex });
       setResultCount('');
       updateButtonVisibility();
       activeColIndex = colIndex;
