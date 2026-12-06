@@ -1422,6 +1422,7 @@
 
     // filterDate = วันที่ที่ใช้กรองแถว (หน้าวันนี้) / null = ข้อมูลของวันนั้นอยู่แล้ว (ย้อนหลัง)
     const openSections = new Set();   // กลุ่มที่ขยายอยู่ (จำไว้ตอนรีเฟรช)
+    const openRows = new Set();       // แถวที่กดขยายดูเลขไว้ (จำไว้ตอนเปลี่ยนวันที่ / รีเฟรชหน้าเว็บจึงหาย)
     function renderSummary(data, filterDate) {
       const container = document.getElementById('table-container');
       const counts = SUMMARY_GROUPS.map(() => 0);
@@ -1486,28 +1487,37 @@
               const nx = r.nextElementSibling;
               if (nx && nx.classList.contains('sum-detail')) nx.remove();
               r.classList.remove('open');
+              openRows.delete(Number(r.dataset.idx));
             }
           });
         });
       });
 
       // กดที่แถวที่มีเลขตรง -> แสดง/ซ่อนรายการเลขที่ออก
+      const showDetail = tr => {
+        const list = matches[Number(tr.dataset.idx)].slice().sort((a, b) => drawOrder(a.name) - drawOrder(b.name));
+        const chips = list.map(m => `<div class="sum-line"><b>${m.num}</b><span>${m.name}</span></div>`).join('');
+        const d = document.createElement('tr');
+        d.className = 'sum-detail';
+        d.innerHTML = `<td colspan="2">${chips}</td>`;
+        tr.after(d);
+        tr.classList.add('open');
+      };
       container.querySelectorAll('tr.sum-row.has-match').forEach(tr => {
         tr.addEventListener('click', () => {
+          const idx = Number(tr.dataset.idx);
           const next = tr.nextElementSibling;
           if (next && next.classList.contains('sum-detail')) {
             next.remove();
             tr.classList.remove('open');
+            openRows.delete(idx);
             return;
           }
-          const list = matches[Number(tr.dataset.idx)].slice().sort((a, b) => drawOrder(a.name) - drawOrder(b.name));
-          const chips = list.map(m => `<div class="sum-line"><b>${m.num}</b><span>${m.name}</span></div>`).join('');
-          const d = document.createElement('tr');
-          d.className = 'sum-detail';
-          d.innerHTML = `<td colspan="2">${chips}</td>`;
-          tr.after(d);
-          tr.classList.add('open');
+          showDetail(tr);
+          openRows.add(idx);
         });
+        // เปลี่ยนวันที่แล้ว แถวที่เคยขยายไว้ยังขยายอยู่ (ถ้าวันนั้นมีเลขตรง)
+        if (openRows.has(Number(tr.dataset.idx)) && tr.style.display !== 'none') showDetail(tr);
       });
     }
 
