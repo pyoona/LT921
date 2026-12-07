@@ -1494,7 +1494,8 @@
     }
 
     // filterDate = วันที่ที่ใช้กรองแถว (หน้าวันนี้) / null = ข้อมูลของวันนั้นอยู่แล้ว (ย้อนหลัง)
-    const openSections = new Set();   // กลุ่มที่ขยายอยู่ (จำไว้ตอนรีเฟรช)
+    const MAIN_SEC = 'รายการ';        // กลุ่มรายการหลัก (ไม่มี section) ยุบได้เหมือนกลุ่มอื่น
+    const openSections = new Set([MAIN_SEC]);   // มือถือ: กลุ่มที่ขยายอยู่ (รายการหลักเปิดไว้ตั้งแต่แรก)
     const openRows = new Set();       // แถวที่กดขยายดูเลขไว้ (จำไว้ตอนเปลี่ยนวันที่ / รีเฟรชหน้าเว็บจึงหาย)
     function renderSummary(data, filterDate) {
       const container = document.getElementById('table-container');
@@ -1516,11 +1517,11 @@
       let lastSec = null;
       SUMMARY_GROUPS.forEach((g, i) => {
         const has = counts[i] > 0;
-        const sec = g.section || null;
+        const sec = g.section || MAIN_SEC;
         // หัวกลุ่ม (กดเพื่อขยาย/ย่อ)
         if (sec && sec !== lastSec) {
           const open = openSections.has(sec);
-          const items = SUMMARY_GROUPS.map((x, j) => x.section === sec ? j : -1).filter(j => j >= 0);
+          const items = SUMMARY_GROUPS.map((x, j) => (x.section || MAIN_SEC) === sec ? j : -1).filter(j => j >= 0);
           const hit = items.filter(j => counts[j] > 0).length;
           rows += `<tr class="sum-sec${open ? ' open' : ''}" data-sec="${sec}"><td><span class="sum-icon sec-arrow">${open ? '▼' : '▶'}</span>${sec}</td><td><span class="sec-info">${hit}/${items.length}</span></td></tr>`;
         }
@@ -1537,7 +1538,7 @@
 
       container.innerHTML =
         `<div id="sum-date-tabs" class="date-tabs sum-date-tabs"></div>` +
-        `<div class="sum-mobile"><div class="table-wrapper"><table class="sum-table"><thead><tr><th>รายการ</th><th>รวม</th></tr></thead><tbody>${rows}</tbody></table></div></div>` +
+        `<div class="sum-mobile"><div class="table-wrapper"><table class="sum-table"><thead><tr><th>กลุ่ม</th><th>รวม</th></tr></thead><tbody>${rows}</tbody></table></div></div>` +
         `<div class="sum-desktop">${deskTable('รายการ', 'sum-main', idxOf(null))}<div class="sum-col">${deskTable('SP', 'sum-side', idxOf('SP'))}${deskTable('DB', 'sum-side', idxOf('DB'))}</div>${deskTable('2 บน', 'sum-side', idxOf('2 บน'))}</div>`;
 
       // จำนวนผลที่ออก แสดงบรรทัดเดียวกับหัวข้อ "สรุป"
