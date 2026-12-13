@@ -1286,6 +1286,9 @@
           for (let f = 0; f <= 9; f++) for (let t = 0; t <= 19; t++) a.push(`${f}${String(t).padStart(2, '0')}`);
           return a;
         })() },
+      // คู่ / คี่: ดูเฉพาะหลักแรกของ 3 ตัวบน (เช่น 675 → 6 = คู่) — 0 นับเป็นคู่
+      { color: '#1565c0', label: 'คู่', section: 'SP', exact: true, nums: Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, '0')).filter(x => Number(x[0]) % 2 === 0) },
+      { color: '#c62828', label: 'คี่', section: 'SP', exact: true, nums: Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, '0')).filter(x => Number(x[0]) % 2 === 1) },
       { color: '#aeea00', label: 'DB คิ All', section: 'DB', nums: ['311','511','711','911','133','533','733','933','155','355','755','955','177','377','577','977','199','399','599','799'] },
       { color: '#2962ff', label: 'DB คุ All', section: 'DB', nums: ['200','400','600','800','022','422','622','822','044','244','644','844','066','266','466','866','088','288','488','688'] },
       { color: '#ff6d00', label: 'DB Mix', section: 'DB',  nums: ['100','300','500','700','900','011','211','411','611','811','122','322','522','722','922',
