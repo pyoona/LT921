@@ -410,16 +410,47 @@
         padding: 10px 0; margin-top: 5px; margin-bottom: 0;
       }
       .desktop-action-buttons .cal-wrap { display: none !important; }  /* จอคอมใช้ปุ่มวันที่แทนปฏิทิน */
-      .sum-desktop { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 24px; }
+      .sum-desktop { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 0 16px; }
       .sum-desktop .table-wrapper { margin-top: 10px; }
-      .sum-desktop .sum-main { flex: 0 1 560px; }
-      .view-summary .sum-desktop .sum-side { flex: 0 0 300px; max-width: 300px; }
+      .sum-desktop .sum-main { flex: 0 1 480px; min-width: 0; }
+      .view-summary .sum-desktop .sum-side { flex: 0 1 280px; max-width: 280px; min-width: 0; }
       /* SP กับ DB ซ้อนกันในคอลัมน์เดียว */
       .view-summary .sum-desktop .sum-col { flex: 0 0 300px; max-width: 300px; display: flex; flex-direction: column; }
       .view-summary .sum-desktop .sum-col .sum-side { flex: none; max-width: none; width: 100%; }
       .sum-desktop .sum-col .table-wrapper + .table-wrapper { margin-top: 16px; }
       .sum-side .sum-table th:nth-child(1), .sum-side .sum-table td:nth-child(1) { width: 68%; padding-left: 18px !important; }
       .sum-side .sum-table th:nth-child(2), .sum-side .sum-table td:nth-child(2) { width: 32%; }
+      /* ทุกตารางอยู่แถวเดียวกัน: ไม่ตัดชื่อ ถ้าจอแคบให้เลื่อนซ้ายขวาได้ */
+      .sum-desktop { overflow-x: auto; padding-bottom: 6px; }
+      .sum-desktop .table-wrapper { flex-shrink: 0 !important; }
+      .sum-desktop .sum-table td:first-child { white-space: nowrap; }
+    }
+    /* แท็บเล็ต/จอคอมขนาดเล็ก: ย่อระยะและตัวอักษรให้ 4 ตารางพอดีแถวเดียว */
+    @media (min-width: 600px) and (max-width: 1199px) {
+      .sum-desktop { gap: 0 10px; }
+      .sum-desktop .table-wrapper { width: auto !important; }
+      .sum-desktop .sum-main { flex-basis: auto !important; }
+      .view-summary .sum-desktop .sum-side { flex-basis: auto !important; max-width: none !important; }
+      .sum-desktop .sum-table { width: auto; font-size: 0.88em; }
+      .sum-desktop .sum-table th, .sum-desktop .sum-table td { width: auto !important; }
+      .sum-desktop .sum-table th:nth-child(1), .sum-desktop .sum-table td:nth-child(1) { padding-left: 8px !important; padding-right: 6px !important; }
+      .sum-desktop .sum-table th:nth-child(2), .sum-desktop .sum-table td:nth-child(2) { padding: 6px 6px !important; }
+      .sum-desktop .sum-row .sum-icon { width: 1.3em; margin-right: 3px; }
+      .sum-desktop .sum-dot { width: 12px; height: 12px; }
+      .sum-desktop .sum-row td:nth-child(2) .sum-count { padding: 1px 5px; min-width: 1.6em; }
+    }
+    @media (min-width: 600px) and (max-width: 899px) {
+      .sum-desktop { gap: 0 6px; }
+      .sum-desktop .sum-table { font-size: 0.8em; }
+      .sum-desktop .sum-table th:nth-child(1), .sum-desktop .sum-table td:nth-child(1) { padding-left: 6px !important; padding-right: 4px !important; }
+      .sum-desktop .sum-table th:nth-child(2), .sum-desktop .sum-table td:nth-child(2) { padding: 5px 4px !important; }
+    }
+    /* จอคอม 1200–1699: ย่อความกว้างให้ 4 ตารางพอดีแถวเดียว */
+    @media (min-width: 1200px) and (max-width: 1699px) {
+      .sum-desktop .sum-main { flex: 0 1 400px !important; }
+      .view-summary .sum-desktop .sum-side { flex: 0 1 260px !important; max-width: 260px !important; }
+      .sum-desktop .table-wrapper { flex-shrink: 1 !important; }
+      .sum-desktop .sum-table th:nth-child(1), .sum-desktop .sum-table td:nth-child(1) { padding-left: 14px !important; }
     }
     .sum-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.18); vertical-align: -2px; }
     .sum-row td:nth-child(2) { font-weight: 700; color: var(--text-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1553,7 +1584,7 @@
       container.innerHTML =
         `<div id="sum-date-tabs" class="date-tabs sum-date-tabs"></div>` +
         `<div class="sum-mobile"><div class="table-wrapper"><table class="sum-table"><thead><tr><th>กลุ่ม</th><th>รวม</th></tr></thead><tbody>${rows}</tbody></table></div></div>` +
-        `<div class="sum-desktop">${deskTable('รายการ', 'sum-main', idxOf(null))}<div class="sum-col">${deskTable('SP', 'sum-side', idxOf('SP'))}${deskTable('DB', 'sum-side', idxOf('DB'))}</div>${deskTable('2 บน', 'sum-side', idxOf('2 บน'))}</div>`;
+        `<div class="sum-desktop">${deskTable('รายการ', 'sum-main', idxOf(null))}${deskTable('SP', 'sum-side', idxOf('SP'))}${deskTable('2 บน', 'sum-side', idxOf('2 บน'))}${deskTable('DB', 'sum-side', idxOf('DB'))}</div>`;
 
       // จำนวนผลที่ออก แสดงบรรทัดเดียวกับหัวข้อ "สรุป"
       document.getElementById('result-count').innerHTML = summaryDate
